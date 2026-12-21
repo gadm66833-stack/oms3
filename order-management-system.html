@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order Management System — نظام إدارة الأوردرات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#f3f5f2; --card:#ffffff; --ink:#14272e; --muted:#5d6e73; --line:#dce2de; --line2:#edf0ed;
+  --pine:#0f6b63; --on-pine:#ffffff; --pine-t:#e1f0ee; --kraft:#a8743a; --kraft-t:#f7eee1;
+  --side:#14272e; --side-t:#c3d2d2;
+  --s-new:#2b64b0; --s-confirmed:#5b4bb5; --s-shipped:#a9690f; --s-out:#c2570c;
+  --s-delivered:#1d8348; --s-returned:#b53030; --s-cancelled:#6b7378;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --paper:#0e191d; --card:#15252a; --ink:#e7eeee; --muted:#93a5a9; --line:#26393f; --line2:#1c2f35;
+    --pine:#3fb3a6; --on-pine:#04211f; --pine-t:#16373a; --kraft:#d9a566; --kraft-t:#3a2e1f;
+    --side:#0a1317; --side-t:#a9bcbc;
+    --s-new:#6aa5ee; --s-confirmed:#a496ee; --s-shipped:#e0a24a; --s-out:#f08a4b;
+    --s-delivered:#58c283; --s-returned:#ee7a7a; --s-cancelled:#9aa4a8;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.6}
+body.noscroll{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.m0{margin:0}
+.ltr{direction:ltr;text-align:right}
+
+/* shell */
+.app{display:flex;min-height:100vh}
+.side{width:236px;flex:none;background:var(--side);color:var(--side-t);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 12px}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;border-bottom:1px dashed rgba(255,255,255,.2);margin-bottom:14px}
+.brand .mark{width:38px;height:38px;border-radius:8px;background:var(--kraft);color:#2a1a08;display:grid;place-items:center;flex:none}
+.brand .mark svg{width:22px;height:22px}
+.brand b{display:block;color:#fff;font-size:13.5px;line-height:1.25;font-weight:700;direction:ltr;text-align:right}
+.brand small{color:#92a9a9;font-size:12px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;padding:10px 12px;border-radius:8px;cursor:pointer;text-align:start;position:relative}
+.nav button:hover{background:rgba(255,255,255,.06)}
+.nav button.on{background:rgba(255,255,255,.1);color:#fff}
+.nav button.on::before{content:'';position:absolute;inset-inline-start:-12px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--kraft)}
+.side .foot{margin-top:auto;font-size:12px;color:#8ea5a5;padding:10px 8px;border-top:1px dashed rgba(255,255,255,.2)}
+.content{flex:1;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:20}
+.top h1{margin:0;font-size:19px;font-weight:700}
+.top .r{display:flex;align-items:center;gap:14px}
+main{padding:22px 28px 48px;max-width:1280px}
+.save{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.save::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--s-delivered)}
+.save.saving::before{background:var(--s-shipped)}
+.save.err::before{background:var(--s-returned)}
+#banner:not(:empty){margin:16px 28px 0;padding:12px 16px;border-radius:10px;background:color-mix(in srgb,var(--s-returned) 14%,transparent);border:1px solid color-mix(in srgb,var(--s-returned) 40%,transparent)}
+.bottom{display:none;position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);z-index:30}
+.bottom button{flex:1;background:none;border:0;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--muted);cursor:pointer}
+.bottom button.on{color:var(--pine);font-weight:600}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:6px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--pine);color:var(--on-pine);border-color:var(--pine)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--s-returned);border-color:color-mix(in srgb,var(--s-returned) 45%,transparent)}
+.btn.solid{background:color-mix(in srgb,var(--s-returned) 80%,#000);color:#fff;border-color:transparent}
+.btn.sm{min-height:32px;padding:3px 11px;font-size:13px}
+.iconbtn{width:34px;height:34px;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--card);border-radius:8px;color:var(--muted);cursor:pointer}
+.iconbtn:hover{color:var(--ink);border-color:var(--muted)}
+.iconbtn.del:hover{color:var(--s-returned);border-color:var(--s-returned)}
+.lnk{background:none;border:0;padding:0;color:#e8b676;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-size:13.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card.nopad{padding:0;overflow:hidden}
+.card h2{margin:0 0 2px;font-size:15.5px}
+.card .hd{color:var(--muted);font-size:13px;margin-bottom:6px}
+.filters{display:flex;flex-wrap:wrap;gap:12px;padding:14px;margin-bottom:12px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:150px}
+.fld.grow{flex:1 1 240px}
+.fld>span,.fld>label{font-size:12.5px;color:var(--muted)}
+.fld input,.fld select,.fld textarea{width:100%;min-height:40px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.fld textarea{resize:vertical;min-height:64px}
+.fld input.bad,.fld select.bad,.fld textarea.bad{border-color:var(--s-returned)}
+.fld .err{color:var(--s-returned);font-size:12.5px;min-height:0}
+.fld .hint{color:var(--kraft);font-size:12.5px}
+.fld.act{min-width:0}
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px;flex-wrap:wrap}
+.sum{color:var(--muted);font-size:14px}
+.sum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--card);padding:8px 16px;border-radius:8px;color:var(--muted);cursor:pointer}
+.tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tab em{font-style:normal;opacity:.75;margin-inline-start:6px;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.cchip{border:1px solid var(--line);background:var(--card);padding:4px 11px;border-radius:6px;cursor:pointer;font-size:13px}
+.cchip.on{border-color:var(--pine);background:var(--pine-t);color:var(--pine);font-weight:600}
+.cchip em{font-style:normal;color:var(--muted);margin-inline-start:5px}
+
+/* chips & badges */
+.chip{--c:var(--s-new);display:inline-block;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);border:1px solid color-mix(in srgb,var(--c) 32%,transparent);padding:2px 9px;border-radius:6px;font-size:12.5px;font-weight:600;white-space:nowrap}
+select.st-select{padding:4px 6px;cursor:pointer;max-width:100%}
+select.st-select option{color:var(--ink);background:var(--card)}
+.mini{display:block;font-size:12px;margin-top:4px}
+.mini.ok{color:var(--s-delivered)} .mini.warn{color:var(--kraft)}
+.num{font-variant-numeric:tabular-nums;border:1px dashed var(--muted);padding:1px 7px;border-radius:4px;color:var(--muted);font-size:13px;white-space:nowrap}
+
+/* tables */
+.tw{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:start;font-weight:600;font-size:12.5px;color:var(--muted);background:var(--line2);padding:10px 12px;white-space:nowrap}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl tr[data-action]{cursor:pointer}
+.tbl tr[data-action]:hover td{background:var(--line2)}
+.tbl a{color:inherit;text-decoration:none}
+.sub{font-size:12.5px;color:var(--muted)}
+.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:260px}
+.acts{white-space:nowrap}
+.acts .iconbtn+.iconbtn{margin-inline-start:6px}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line2);color:var(--muted);font-size:13.5px}
+.pager .pn{margin:0 10px;font-variant-numeric:tabular-nums}
+.empty{padding:44px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin:8px 0 2px}
+.empty p{margin:0 0 14px}
+.empty .eicon{display:inline-grid;place-items:center;width:52px;height:52px;border:2px dashed var(--line);border-radius:12px}
+.empty .eicon svg{width:26px;height:26px}
+.ebtn{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+/* dashboard */
+.money{display:grid;grid-template-columns:1.25fr 1fr 1fr;background:var(--side);color:#dfeaea;border-radius:12px;overflow:hidden;margin-bottom:14px}
+.money>div{padding:20px 24px}
+.money>div+div{border-inline-start:2px dashed rgba(255,255,255,.22)}
+.money .l{font-size:13.5px;color:#9db5b5}
+.money .v{font-size:32px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;line-height:1.25;margin:4px 0}
+.money .v.k{color:#ebb97a}
+.money .s{font-size:13px;color:#9db5b5}
+.money .bar{height:6px;background:rgba(255,255,255,.16);border-radius:3px;overflow:hidden;margin-top:10px}
+.money .bar i{display:block;height:100%;background:#58c283}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+.kpis.three{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-align:start;cursor:pointer;display:block}
+.kpi:hover{border-color:var(--muted)}
+.kpi.static{cursor:default}
+.kpi.static:hover{border-color:var(--line)}
+.kpi span{color:var(--muted);font-size:13.5px;display:flex;align-items:center;gap:7px}
+.kpi b{font-size:28px;display:block;font-variant-numeric:tabular-nums;line-height:1.3}
+.kpi small{color:var(--muted);font-size:12.5px}
+.kpi.kraft b{color:var(--kraft)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--pine));display:inline-block}
+.two{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}
+.tape{display:flex;gap:3px;height:16px;border-radius:4px;overflow:hidden;margin:14px 0 12px;background:var(--line2)}
+.tape i{background:var(--c);min-width:6px}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px}
+.lg{display:flex;align-items:center;gap:8px;background:none;border:1px solid transparent;padding:5px 8px;border-radius:6px;cursor:pointer;text-align:start}
+.lg:hover{background:var(--line2)}
+.lg b{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;margin-top:10px}
+.dcol{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.dcol i{width:100%;max-width:36px;background:var(--pine);border-radius:4px 4px 0 0;min-height:3px}
+.dcol.today i{background:var(--kraft)}
+.dcol small{color:var(--muted);font-size:11.5px}
+.dcol b{font-size:13px;font-variant-numeric:tabular-nums}
+.welcome{margin-bottom:14px;border-style:dashed;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+/* reports */
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.rhead h2{margin:0;font-size:17px}
+.rgap{margin-top:14px}
+.stchips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.set .card p{color:var(--muted);margin:4px 0 14px;font-size:14px}
+
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(8,16,20,.6);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.sheet{background:var(--card);border-radius:14px;width:100%;max-width:560px;max-height:calc(100vh - 32px);overflow:auto;border:1px solid var(--line)}
+.sheet.wide{max-width:780px}
+.sh-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
+.sh-h h2{margin:0;font-size:17px}
+.sh-b{padding:20px}
+.sh-f{display:flex;gap:10px;justify-content:flex-start;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card)}
+.fg{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.fg .full{grid-column:1/-1}
+.fg .fh{grid-column:1/-1;margin:6px 0 -4px;font-weight:600;font-size:13.5px;color:var(--pine);border-bottom:1px dashed var(--line);padding-bottom:4px}
+.totalbox{grid-column:1/-1;background:var(--kraft-t);border:1px dashed var(--kraft);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.totalbox b{font-size:20px;color:var(--kraft);font-variant-numeric:tabular-nums}
+.totalbox span{color:var(--muted);font-size:13px}
+#toasts{position:fixed;bottom:24px;inset-inline:0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:200;pointer-events:none}
+.toast{background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:8px;font-size:14px;max-width:90vw}
+.toast.err{background:color-mix(in srgb,var(--s-returned) 80%,#000);color:#fff}
+
+@media (max-width:860px){
+  .side{display:none}
+  .bottom{display:flex}
+  .top{padding:12px 16px}
+  main{padding:16px 14px 96px}
+  #banner:not(:empty){margin:12px 14px 0}
+  .money{grid-template-columns:1fr}
+  .money>div+div{border-inline-start:0;border-top:2px dashed rgba(255,255,255,.22)}
+  .money .v{font-size:27px}
+  .two{grid-template-columns:1fr}
+  .fg{grid-template-columns:1fr}
+  .ov{align-items:flex-end;padding:0}
+  .sheet{border-radius:14px 14px 0 0;max-height:94vh}
+  #toasts{bottom:86px}
+  .filters .fld{min-width:calc(50% - 6px);flex:1 1 calc(50% - 6px)}
+  .filters .fld.grow{flex:1 1 100%}
+  .top .save span{display:none}
+  .tw{overflow:visible}
+  table.cards thead{display:none}
+  table.cards,table.cards tbody{display:block}
+  table.cards tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;background:var(--card);border-bottom:1px solid var(--line);padding:14px}
+  table.cards tbody tr:last-child{border-bottom:0}
+  table.cards td{display:block;border:0;padding:0;min-width:0}
+  table.cards td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--muted)}
+  table.cards td.full{grid-column:1/-1}
+  .clip{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark" id="brandMark"></div>
+      <div><b>Order Management System</b><small>نظام إدارة الأوردرات</small></div>
+    </div>
+    <nav class="nav" id="sideNav" aria-label="التنقل الرئيسي"></nav>
+    <div class="foot">كل البيانات تُحفظ تلقائياً بعد أي تعديل.</div>
+  </aside>
+  <div class="content">
+    <header class="top">
+      <h1 id="pageTitle">لوحة التحكم</h1>
+      <div class="r">
+        <div class="save" id="saveInd"><span>تم الحفظ</span></div>
+        <button class="btn primary" data-action="add-order" id="addBtn"></button>
+      </div>
+    </header>
+    <div id="banner"></div>
+    <main id="main"><div class="empty">جاري تحميل البيانات…</div></main>
+  </div>
+</div>
+<nav class="bottom" id="bottomNav" aria-label="التنقل"></nav>
+<div id="modal"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toLatin=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const norm=s=>toLatin(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const num=v=>{const n=parseFloat(toLatin(v).replace(/٫/g,'.').replace(/[,،\s]/g,''));return isNaN(n)?0:n};
+const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const money=n=>fmt(n)+' ج.م';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const nowISO=()=>{const d=new Date();return `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const parseYMD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parseYMD(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dateOf=iso=>iso?String(iso).slice(0,10):'';
+const fmtDate=s=>{if(!s)return '—';const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const normPhone=v=>{let p=toLatin(v).replace(/[\s\-+()]/g,'');if(/^20\d{10}$/.test(p))p='0'+p.slice(2);return p};
+const PHONE_RE=/^0\d{9,10}$/;
+
+const mk=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const ICON={
+ dash:mk('<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'),
+ orders:mk('<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),
+ map:mk('<path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
+ wallet:mk('<path d="M3 7a2 2 0 012-2h13v4"/><path d="M3 7v11a2 2 0 002 2h15a1 1 0 001-1v-9a1 1 0 00-1-1H5a2 2 0 01-2-2z"/><circle cx="16.5" cy="14.5" r="1.2"/>'),
+ chart:mk('<path d="M4 20h16"/><rect x="5" y="11" width="3" height="7"/><rect x="10.5" y="6" width="3" height="12"/><rect x="16" y="13" width="3" height="5"/>'),
+ gear:mk('<path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'),
+ plus:mk('<path d="M12 5v14M5 12h14"/>'),
+ edit:mk('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>'),
+ trash:mk('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+ download:mk('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'),
+ x:mk('<path d="M6 6l12 12M18 6L6 18"/>'),
+ check:mk('<path d="M5 12l5 5 9-10"/>')
+};
+
+/* ---------- constants ---------- */
+const STATUSES=[
+ {k:'new',t:'جديد'},{k:'confirmed',t:'تم التأكيد'},{k:'shipped',t:'تم الشحن'},{k:'out',t:'خرج للتسليم'},
+ {k:'delivered',t:'تم التسليم'},{k:'returned',t:'مرتجع'},{k:'cancelled',t:'إلغاء الأوردر'}
+];
+const stT=k=>(STATUSES.find(s=>s.k===k)||{t:k}).t;
+const GOVS=['القاهرة','الجيزة','الإسكندرية','القليوبية','الشرقية','الدقهلية','الغربية','المنوفية','البحيرة','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس','شمال سيناء','جنوب سيناء','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح'];
+const OTHER_GOVS=GOVS.filter(g=>g!=='القاهرة'&&g!=='الجيزة');
+const DISTRICTS={
+ 'القاهرة':['مدينة نصر','مصر الجديدة','المعادي','التجمع الخامس','القاهرة الجديدة','الشروق','شبرا','وسط البلد','الزيتون','عين شمس','المطرية','حلوان','المقطم','العباسية','الرحاب','مدينتي','العبور'],
+ 'الجيزة':['الهرم','فيصل','الدقي','المهندسين','العجوزة','إمبابة','بولاق الدكرور','6 أكتوبر','الشيخ زايد','حدائق الأهرام','العمرانية','الوراق','البدرشين']
+};
+const PAGE=20;
+const KEY='oms-data-v1';
+const isLive=o=>o.status!=='cancelled'&&o.status!=='returned';
+const sum=(l,f=o=>o.total)=>l.reduce((a,o)=>a+(+f(o)||0),0);
+
+/* ---------- storage ---------- */
+let db={orders:[],counter:1000};
+let canSave=true,memOnly=false,loadError=false,saveQ=Promise.resolve();
+
+async function loadDB(){
+  try{
+    if(window.storage){
+      const r=await window.storage.get(KEY,false);
+      const d=JSON.parse(r.value);
+      if(d&&Array.isArray(d.orders)) db=d;
+    }else{
+      try{const v=localStorage.getItem(KEY);if(v){const d=JSON.parse(v);if(d&&Array.isArray(d.orders))db=d}}
+      catch(e){memOnly=true}
+    }
+  }catch(e){
+    if(e&&e.code==='read_failed'){canSave=false;loadError=true}
+  }
+}
+function setSave(s){
+  const el=$('#saveInd');if(!el)return;
+  el.className='save'+(s==='saving'?' saving':s==='err'?' err':'');
+  el.innerHTML='<span>'+(s==='saving'?'جاري الحفظ…':s==='err'?'لم يتم الحفظ':'تم الحفظ')+'</span>';
+}
+function persist(){
+  if(!canSave){setSave('err');toast('لم يتم الحفظ لأن قراءة البيانات القديمة فشلت. حدّث الصفحة.','err');return}
+  setSave('saving');
+  const payload=JSON.stringify(db);
+  saveQ=saveQ.then(async()=>{
+    try{
+      if(window.storage){const r=await window.storage.set(KEY,payload,false);if(!r)throw new Error('save failed')}
+      else{localStorage.setItem(KEY,payload)}
+      setSave('ok');
+    }catch(e){
+      if(!window.storage)memOnly=true;
+      setSave('err');
+      toast('تعذّر حفظ البيانات. حمّل نسخة احتياطية من صفحة الإعدادات.','err');
+    }
+  });
+}
+
+/* ---------- UI state ---------- */
+const blankOf=()=>({q:'',gov:'',status:'',from:'',to:''});
+const ui={
+  page:'dashboard',
+  of:blankOf(),
+  rg:{tab:'cairo',gov:'',q:'',status:''},
+  co:{tab:'due',q:'',gov:'',from:'',to:''},
+  rp:{type:'daily',date:today(),month:today().slice(0,7),from:addDays(today(),-29),to:today()},
+  pg:{},sel:new Set(),coIds:[]
+};
+const byId=id=>db.orders.find(o=>o.id===id);
+const dDate=o=>o.deliveredAt||dateOf(o.updatedAt)||dateOf(o.createdAt);
+const rDate=o=>o.returnedAt||dateOf(o.updatedAt)||dateOf(o.createdAt);
+
+function toast(msg,type){
+  const t=document.createElement('div');t.className='toast'+(type==='err'?' err':'');t.textContent=msg;
+  $('#toasts').appendChild(t);setTimeout(()=>t.remove(),type==='err'?5000:2600);
+}
+
+/* ---------- data logic ---------- */
+function setStatus(o,s){
+  if(o.status===s)return false;
+  let lost=false;
+  if(o.status==='delivered'&&o.collected){o.collected=false;o.collectedAt=null;lost=true}
+  o.status=s;o.updatedAt=nowISO();
+  if(s==='delivered')o.deliveredAt=today();
+  if(s==='returned')o.returnedAt=today();
+  return lost;
+}
+function stats(list=db.orders){
+  const by={};STATUSES.forEach(s=>by[s.k]=0);
+  let due=0,dueN=0,col=0,colN=0,transit=0;
+  for(const o of list){
+    by[o.status]=(by[o.status]||0)+1;
+    if(o.status==='delivered'){if(o.collected){col+=o.total;colN++}else{due+=o.total;dueN++}}
+    if(o.status==='shipped'||o.status==='out')transit+=o.total;
+  }
+  return {total:list.length,by,due,dueN,col,colN,transit};
+}
+function filterOrders(list,f){
+  const q=norm((f.q||'').trim()).replace(/^#/,'');
+  return list.filter(o=>{
+    if(q){
+      const hay=norm([o.name,o.phone,o.phone2,o.num,o.product].join(' '));
+      if(!hay.includes(q))return false;
+    }
+    if(f.gov&&o.gov!==f.gov)return false;
+    if(f.status){
+      if(f.status==='transit'){if(o.status!=='shipped'&&o.status!=='out')return false}
+      else if(o.status!==f.status)return false;
+    }
+    const d=dateOf(o.createdAt);
+    if(f.from&&d<f.from)return false;
+    if(f.to&&d>f.to)return false;
+    return true;
+  });
+}
+const sortOrders=l=>[...l].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')||b.num-a.num);
+
+/* ---------- small renderers ---------- */
+const chip=k=>`<span class="chip" style="--c:var(--s-${k})">${esc(stT(k))}</span>`;
+const statusSelect=o=>`<select class="chip st-select" style="--c:var(--s-${o.status})" data-change="status" data-id="${o.id}" aria-label="حالة الأوردر">${STATUSES.map(s=>`<option value="${s.k}" ${s.k===o.status?'selected':''}>${s.t}</option>`).join('')}</select>`;
+const colBadge=o=>o.status!=='delivered'?'':(o.collected?`<span class="mini ok">محصّل ${fmtDate(o.collectedAt)}</span>`:'<span class="mini warn">لم يُحصَّل بعد</span>');
+const fldText=(bind,val,ph,label)=>`<label class="fld grow"><span>${label}</span><input type="search" data-bind="${bind}" value="${esc(val)}" placeholder="${ph}" autocomplete="off"></label>`;
+const fldSel=(bind,val,opts,label)=>`<label class="fld"><span>${label}</span><select data-bind="${bind}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const fldDate=(bind,val,label)=>`<label class="fld"><span>${label}</span><input type="date" data-bind="${bind}" value="${esc(val)}"></label>`;
+const govOpts=lbl=>[['',lbl],...GOVS.map(g=>[g,g])];
+const statusOpts=[['','كل الحالات'],['transit','جاري الشحن (تم الشحن + خرج للتسليم)'],...STATUSES.map(s=>[s.k,s.t])];
+const empty=(msg,sub,btns='')=>`<div class="empty"><div class="eicon">${ICON.orders}</div><b>${msg}</b>${sub?`<p>${sub}</p>`:''}<div class="ebtn">${btns}</div></div>`;
+const emptyList=()=>db.orders.length
+  ? empty('لا توجد نتائج مطابقة','جرّب تغيير البحث أو الفلاتر.')
+  : empty('لا توجد أوردرات بعد','أضف أول أوردر أو جرّب النظام ببيانات تجريبية.',`<button class="btn primary" data-action="add-order">${ICON.plus} أوردر جديد</button><button class="btn" data-action="demo">تحميل بيانات تجريبية</button>`);
+
+function pager(key,p,pages,total){
+  if(pages<=1)return `<div class="pager"><span>${total} نتيجة</span></div>`;
+  return `<div class="pager"><span>${(p-1)*PAGE+1}–${Math.min(p*PAGE,total)} من ${total}</span><div><button class="btn sm" data-action="page" data-key="${key}" data-p="${p-1}" ${p<=1?'disabled':''}>السابق</button><span class="pn">${p} / ${pages}</span><button class="btn sm" data-action="page" data-key="${key}" data-p="${p+1}" ${p>=pages?'disabled':''}>التالي</button></div></div>`;
+}
+function paginate(list,key){
+  const pages=Math.max(1,Math.ceil(list.length/PAGE));
+  const p=Math.min(Math.max(1,ui.pg[key]||1),pages);
+  ui.pg[key]=p;
+  return {rows:list.slice((p-1)*PAGE,p*PAGE),p,pages};
+}
+
+function orderRow(o){
+  return `<tr>
+  <td data-l="الرقم"><span class="num">#${o.num}</span></td>
+  <td class="full"><b>${esc(o.name)}</b><div class="sub ltr"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.phone2?` · <a href="tel:${esc(o.phone2)}">${esc(o.phone2)}</a>`:''}</div></td>
+  <td data-l="المنطقة"><b>${esc(o.gov)}</b>${o.area?` — ${esc(o.area)}`:''}<div class="sub clip" title="${esc(o.address)}">${esc(o.address)}</div></td>
+  <td data-l="المنتج">${esc(o.product)} × ${o.qty}${o.notes?`<div class="sub clip" title="${esc(o.notes)}">ملاحظة: ${esc(o.notes)}</div>`:''}</td>
+  <td data-l="الإجمالي"><b>${money(o.total)}</b><div class="sub">${o.qty}×${fmt(o.price)} + شحن ${fmt(o.shipping)}</div></td>
+  <td data-l="الحالة">${statusSelect(o)}${colBadge(o)}</td>
+  <td data-l="التاريخ">${fmtDate(dateOf(o.createdAt))}</td>
+  <td class="full acts"><button class="iconbtn" data-action="edit-order" data-id="${o.id}" aria-label="تعديل الأوردر" title="تعديل">${ICON.edit}</button><button class="iconbtn del" data-action="delete-order" data-id="${o.id}" aria-label="حذف الأوردر" title="حذف">${ICON.trash}</button></td>
+  </tr>`;
+}
+function ordersTable(list,key){
+  if(!list.length)return emptyList();
+  const {rows,p,pages}=paginate(list,key);
+  return `<div class="tw"><table class="tbl cards"><thead><tr><th>الرقم</th><th>العميل</th><th>المنطقة</th><th>المنتج</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th><th><span style="position:absolute;left:-9999px">إجراءات</span></th></tr></thead><tbody>${rows.map(orderRow).join('')}</tbody></table></div>${pager(key,p,pages,list.length)}`;
+}
+function simpleTable(cols,rows,attr){
+  return `<div class="tw"><table class="tbl cards"><thead><tr>${cols.map(c=>`<th>${c.h}</th>`).join('')}</tr></thead><tbody>${rows.map(o=>`<tr ${attr?attr(o):''}>${cols.map(c=>`<td data-l="${c.h}">${c.f(o)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- modal ---------- */
+let _cres=null;
+function openModal(html,wide){
+  $('#modal').innerHTML=`<div class="ov"><div class="sheet ${wide?'wide':''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  document.body.classList.add('noscroll');
+  const f=$('#modal [data-autofocus]')||$('#modal input,#modal select,#modal button');
+  if(f)setTimeout(()=>f.focus(),30);
+}
+function closeModal(){
+  if(_cres){const r=_cres;_cres=null;r(false)}
+  $('#modal').innerHTML='';document.body.classList.remove('noscroll');
+}
+function confirmDialog(title,msg,okText='تأكيد',danger=false){
+  return new Promise(res=>{
+    openModal(`<div class="sh-h"><h2>${esc(title)}</h2></div><div class="sh-b"><p class="m0">${esc(msg)}</p></div><div class="sh-f"><button class="btn ${danger?'solid':'primary'}" data-action="cf-yes" data-autofocus>${esc(okText)}</button><button class="btn" data-action="cf-no">إلغاء</button></div>`);
+    _cres=res;
+  });
+}
+
+/* ---------- order form ---------- */
+function openOrderModal(id){
+  const o=id?byId(id):null;
+  const v=o||{num:'',name:'',phone:'',phone2:'',gov:'',area:'',address:'',product:'',qty:1,price:'',shipping:'',status:'new',notes:'',createdAt:nowISO()};
+  const F=(k,label,input,cls='')=>`<div class="fld ${cls}"><label for="f_${k}">${label}</label>${input}<small class="err" id="e_${k}"></small></div>`;
+  const dl=(DISTRICTS[v.gov]||[]).map(d=>`<option value="${esc(d)}">`).join('');
+  openModal(`
+  <div class="sh-h"><h2>${o?`تعديل الأوردر #${o.num}`:'أوردر جديد'}</h2><button class="iconbtn" data-action="close" aria-label="إغلاق">${ICON.x}</button></div>
+  <form id="orderForm" data-id="${id||''}" novalidate>
+  <div class="sh-b"><div class="fg">
+    <div class="fh">بيانات العميل</div>
+    ${F('name','اسم العميل',`<input id="f_name" value="${esc(v.name)}" autocomplete="off" data-autofocus>`,'full')}
+    <div class="fld"><label for="f_phone">رقم الهاتف</label><input id="f_phone" class="ltr" inputmode="tel" value="${esc(v.phone)}" placeholder="01012345678" autocomplete="off"><small class="err" id="e_phone"></small><small class="hint" id="h_phone"></small></div>
+    ${F('phone2','رقم هاتف بديل (اختياري)',`<input id="f_phone2" class="ltr" inputmode="tel" value="${esc(v.phone2)}" autocomplete="off">`)}
+    <div class="fh">العنوان</div>
+    ${F('gov','المحافظة',`<select id="f_gov" data-change="gov-form"><option value="">اختر المحافظة</option>${GOVS.map(g=>`<option ${g===v.gov?'selected':''}>${g}</option>`).join('')}</select>`)}
+    ${F('area','المنطقة',`<input id="f_area" list="dl_area" value="${esc(v.area)}" autocomplete="off"><datalist id="dl_area">${dl}</datalist>`)}
+    ${F('address','العنوان بالتفصيل',`<input id="f_address" value="${esc(v.address)}" placeholder="الشارع، رقم المبنى، الدور، الشقة، علامة مميزة" autocomplete="off">`,'full')}
+    <div class="fh">المنتج والسعر</div>
+    ${F('product','اسم المنتج',`<input id="f_product" value="${esc(v.product)}" autocomplete="off">`,'full')}
+    ${F('qty','الكمية',`<input id="f_qty" type="number" inputmode="numeric" min="1" step="1" value="${esc(v.qty)}">`)}
+    ${F('price','سعر المنتج (ج.م)',`<input id="f_price" type="number" inputmode="decimal" min="0" step="any" value="${esc(v.price)}">`)}
+    ${F('shipping','مصاريف الشحن (ج.م)',`<input id="f_shipping" type="number" inputmode="decimal" min="0" step="any" value="${esc(v.shipping)}" placeholder="0">`)}
+    <div class="totalbox"><span id="f_break"></span><div><span>إجمالي المبلغ&nbsp;</span><b id="f_total">0 ج.م</b></div></div>
+    <div class="fh">المتابعة</div>
+    ${F('status','حالة الأوردر',`<select id="f_status">${STATUSES.map(s=>`<option value="${s.k}" ${s.k===v.status?'selected':''}>${s.t}</option>`).join('')}</select>`)}
+    ${F('date','تاريخ الأوردر',`<input id="f_date" type="date" value="${esc(dateOf(v.createdAt))}">`)}
+    ${F('notes','ملاحظات',`<textarea id="f_notes" rows="2">${esc(v.notes)}</textarea>`,'full')}
+  </div></div>
+  <div class="sh-f"><button class="btn primary" type="submit">${ICON.check} ${o?'حفظ التعديلات':'حفظ الأوردر'}</button><button class="btn" type="button" data-action="close">إلغاء</button></div>
+  </form>`,true);
+  updateFormCalc();
+}
+function updateFormCalc(){
+  if(!$('#orderForm'))return;
+  const q=Math.max(0,Math.floor(num($('#f_qty').value))),p=num($('#f_price').value),s=num($('#f_shipping').value);
+  $('#f_total').textContent=money(q*p+s);
+  $('#f_break').textContent=`${q} × ${fmt(p)} + شحن ${fmt(s)}`;
+  const ph=normPhone($('#f_phone').value),cur=$('#orderForm').dataset.id;
+  const n=PHONE_RE.test(ph)?db.orders.filter(o=>(o.phone===ph||o.phone2===ph)&&o.id!==cur).length:0;
+  $('#h_phone').textContent=n?`هذا الرقم لديه ${n} أوردر سابق`:'';
+}
+function submitOrder(){
+  const form=$('#orderForm'),id=form.dataset.id;
+  const g=k=>$('#f_'+k).value;
+  const d={name:g('name').trim(),phone:normPhone(g('phone')),phone2:normPhone(g('phone2')),gov:g('gov'),area:g('area').trim(),address:g('address').trim(),product:g('product').trim(),
+    qty:Math.floor(num(g('qty'))),price:num(g('price')),shipping:num(g('shipping')),status:g('status'),notes:g('notes').trim(),date:g('date')};
+  const errs={};
+  if(!d.name)errs.name='أدخل اسم العميل';
+  if(!PHONE_RE.test(d.phone))errs.phone='أدخل رقم هاتف صحيح، مثل 01012345678';
+  if(d.phone2&&!PHONE_RE.test(d.phone2))errs.phone2='رقم الهاتف البديل غير صحيح';
+  if(!d.gov)errs.gov='اختر المحافظة';
+  if(!d.address)errs.address='أدخل العنوان بالتفصيل';
+  if(!d.product)errs.product='أدخل اسم المنتج';
+  if(d.qty<1)errs.qty='الكمية 1 على الأقل';
+  if(g('price').trim()===''||d.price<0)errs.price='أدخل سعر المنتج';
+  if(d.shipping<0)errs.shipping='مصاريف الشحن لا تقل عن صفر';
+  if(!d.date)errs.date='اختر التاريخ';
+  $$('.err',form).forEach(e=>e.textContent='');$$('.bad',form).forEach(e=>e.classList.remove('bad'));
+  const keys=Object.keys(errs);
+  if(keys.length){
+    keys.forEach(k=>{$('#e_'+k).textContent=errs[k];$('#f_'+k).classList.add('bad')});
+    $('#f_'+keys[0]).focus();return;
+  }
+  const total=d.qty*d.price+d.shipping;
+  let lost=false;
+  if(id){
+    const o=byId(id);
+    const createdAt=dateOf(o.createdAt)===d.date?o.createdAt:d.date+'T12:00';
+    Object.assign(o,{name:d.name,phone:d.phone,phone2:d.phone2,gov:d.gov,area:d.area,address:d.address,product:d.product,qty:d.qty,price:d.price,shipping:d.shipping,total,notes:d.notes,createdAt,updatedAt:nowISO()});
+    lost=setStatus(o,d.status);
+  }else{
+    const o={id:uid(),num:++db.counter,name:d.name,phone:d.phone,phone2:d.phone2,gov:d.gov,area:d.area,address:d.address,product:d.product,qty:d.qty,price:d.price,shipping:d.shipping,total,
+      status:'',notes:d.notes,createdAt:d.date===today()?nowISO():d.date+'T12:00',updatedAt:nowISO(),collected:false,collectedAt:null,deliveredAt:null,returnedAt:null};
+    setStatus(o,d.status);
+    db.orders.push(o);
+  }
+  persist();closeModal();
+  toast(id?'تم حفظ التعديلات':'تمت إضافة الأوردر');
+  if(lost)toast('تم إلغاء تسجيل التحصيل لأن الحالة لم تعد «تم التسليم»');
+  rerender();
+}
+
+/* ---------- pages ---------- */
+const PAGES=[
+ {k:'dashboard',t:'لوحة التحكم',s:'الرئيسية',i:'dash'},
+ {k:'orders',t:'الأوردرات',s:'الأوردرات',i:'orders'},
+ {k:'regions',t:'المناطق والمحافظات',s:'المناطق',i:'map'},
+ {k:'collections',t:'التحصيلات المالية',s:'التحصيل',i:'wallet'},
+ {k:'reports',t:'التقارير',s:'التقارير',i:'chart'},
+ {k:'settings',t:'الإعدادات',s:'الإعدادات',i:'gear'}
+];
+const pages={
+ dashboard:{render:pageDashboard},
+ orders:{render:pageOrders,refresh:refreshOrders},
+ regions:{render:pageRegions,refresh:refreshRegions},
+ collections:{render:pageCollections,refresh:refreshCollections},
+ reports:{render:pageReports,refresh:refreshReports},
+ settings:{render:pageSettings}
+};
+function go(page){ui.page=page;ui.pg={};ui.sel.clear();closeModal();render();window.scrollTo(0,0)}
+function render(){
+  const P=PAGES.find(p=>p.k===ui.page);
+  $('#pageTitle').textContent=P.t;
+  $$('#sideNav button,#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.page===ui.page));
+  pages[ui.page].render();
+}
+function refresh(){const p=pages[ui.page];(p.refresh||p.render)()}
+function rerender(){const y=window.scrollY;render();window.scrollTo(0,y)}
+
+/* dashboard */
+function pageDashboard(){
+  const S=stats();
+  const rate=S.due+S.col>0?Math.round(S.col/(S.due+S.col)*100):0;
+  const days=[...Array(7)].map((_,i)=>addDays(today(),i-6));
+  const per=days.map(d=>db.orders.filter(o=>dateOf(o.createdAt)===d).length);
+  const mx=Math.max(1,...per);
+  const WD=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const kpi=(label,val,st)=>`<button class="kpi" data-action="goto-status" data-status="${st||''}" style="--c:${st?`var(--s-${st==='transit'?'shipped':st})`:'var(--pine)'}"><span><i class="dot"></i>${label}</span><b>${val}</b></button>`;
+  const recent=sortOrders(db.orders).slice(0,6);
+  const tapeSegs=STATUSES.filter(s=>S.by[s.k]>0);
+  $('#main').innerHTML=`
+  ${S.total===0?`<div class="card welcome"><div><b>ابدأ بإضافة أول أوردر</b><div class="sub">كل الأرقام هنا تتحدث تلقائياً مع كل أوردر وتحصيل.</div></div><div class="ebtn"><button class="btn primary" data-action="add-order">${ICON.plus} أوردر جديد</button><button class="btn" data-action="demo">تحميل بيانات تجريبية</button></div></div>`:''}
+  <section class="money" aria-label="ملخص التحصيلات">
+    <div><div class="l">إجمالي المبالغ المطلوب تحصيلها</div><div class="v k">${money(S.due)}</div><div class="s">${S.dueN} أوردر تم تسليمه ولم يُحصَّل بعد</div><div style="margin-top:8px"><button class="lnk" data-action="nav" data-page="collections">فتح التحصيلات</button></div></div>
+    <div><div class="l">إجمالي المبالغ التي تم تحصيلها</div><div class="v">${money(S.col)}</div><div class="s">${S.colN} أوردر · نسبة التحصيل ${rate}%</div><div class="bar" role="img" aria-label="نسبة التحصيل ${rate}%"><i style="width:${rate}%"></i></div></div>
+    <div><div class="l">في الطريق إلى العملاء</div><div class="v">${money(S.transit)}</div><div class="s">${S.by.shipped+S.by.out} أوردر قيد الشحن</div></div>
+  </section>
+  <section class="kpis" aria-label="أعداد الأوردرات">
+    ${kpi('إجمالي الأوردرات',S.total,'')}
+    ${kpi('أوردرات جديدة',S.by.new,'new')}
+    ${kpi('جاري شحنها',S.by.shipped+S.by.out,'transit')}
+    ${kpi('تم تسليمها',S.by.delivered,'delivered')}
+    ${kpi('مرتجعة',S.by.returned,'returned')}
+  </section>
+  <section class="two">
+    <div class="card"><h2>توزيع الأوردرات حسب الحالة</h2><div class="hd">اضغط على أي حالة لعرض أوردراتها</div>
+      <div class="tape" role="img" aria-label="توزيع الحالات">${tapeSegs.map(s=>`<i style="flex:${S.by[s.k]};--c:var(--s-${s.k})" title="${s.t}: ${S.by[s.k]}"></i>`).join('')}</div>
+      <div class="legend">${STATUSES.map(s=>`<button class="lg" data-action="goto-status" data-status="${s.k}"><i class="dot" style="--c:var(--s-${s.k})"></i>${s.t}<b>${S.by[s.k]}</b></button>`).join('')}</div>
+    </div>
+    <div class="card"><h2>الأوردرات في آخر 7 أيام</h2><div class="hd">عدد الأوردرات المُنشأة يومياً</div>
+      <div class="days">${days.map((d,i)=>`<div class="dcol ${i===6?'today':''}"><b>${per[i]}</b><i style="height:${Math.round(per[i]/mx*100)}px" ></i><small>${WD[parseYMD(d).getDay()]}</small></div>`).join('')}</div>
+    </div>
+  </section>
+  <section class="card nopad"><div style="padding:16px 18px 4px"><h2>آخر الأوردرات</h2></div>
+    ${recent.length?simpleTable([
+      {h:'الرقم',f:o=>`<span class="num">#${o.num}</span>`},
+      {h:'العميل',f:o=>`<b>${esc(o.name)}</b>`},
+      {h:'المحافظة',f:o=>esc(o.gov)},
+      {h:'الحالة',f:o=>chip(o.status)},
+      {h:'الإجمالي',f:o=>`<b>${money(o.total)}</b>`}
+    ],recent,o=>`data-action="edit-order" data-id="${o.id}"`):`<div class="empty" style="padding:24px">لا توجد أوردرات بعد.</div>`}
+  </section>`;
+}
+
+/* orders */
+function pageOrders(){
+  const f=ui.of;
+  $('#main').innerHTML=`
+  <div class="card filters">
+    ${fldText('of.q',f.q,'اسم العميل أو رقم الهاتف أو رقم الأوردر','بحث')}
+    ${fldSel('of.gov',f.gov,govOpts('كل المحافظات'),'المحافظة')}
+    ${fldSel('of.status',f.status,statusOpts,'الحالة')}
+    ${fldDate('of.from',f.from,'من تاريخ')}
+    ${fldDate('of.to',f.to,'إلى تاريخ')}
+    <div class="fld act"><button class="btn" data-action="reset-of">مسح الفلاتر</button></div>
+  </div>
+  <div class="listhead"><div class="sum" id="of_sum"></div><button class="btn" data-action="export-orders">${ICON.download} تصدير Excel</button></div>
+  <div class="card nopad" id="of_list"></div>`;
+  refreshOrders();
+}
+function ordersFiltered(){return sortOrders(filterOrders(db.orders,ui.of))}
+function refreshOrders(){
+  const list=ordersFiltered();
+  $('#of_sum').innerHTML=`<b>${list.length}</b> أوردر · القيمة الفعلية (بدون الملغي والمرتجع) <b>${money(sum(list.filter(isLive)))}</b>`;
+  $('#of_list').innerHTML=ordersTable(list,'orders');
+}
+
+/* regions */
+function regionBase(){
+  const r=ui.rg;
+  if(r.tab==='cairo')return db.orders.filter(o=>o.gov==='القاهرة');
+  if(r.tab==='giza')return db.orders.filter(o=>o.gov==='الجيزة');
+  return db.orders.filter(o=>o.gov!=='القاهرة'&&o.gov!=='الجيزة'&&(!r.gov||o.gov===r.gov));
+}
+function pageRegions(){
+  const r=ui.rg;
+  const nC=db.orders.filter(o=>o.gov==='القاهرة').length,nG=db.orders.filter(o=>o.gov==='الجيزة').length,nO=db.orders.length-nC-nG;
+  const cnt=g=>db.orders.filter(o=>o.gov===g).length;
+  const tabs=[['cairo','القاهرة',nC],['giza','الجيزة',nG],['other','المحافظات',nO]];
+  $('#main').innerHTML=`
+  <div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab ${r.tab===t[0]?'on':''}" role="tab" aria-selected="${r.tab===t[0]}" data-action="rg-tab" data-tab="${t[0]}">${t[1]}<em>${t[2]}</em></button>`).join('')}</div>
+  <div class="card filters">
+    ${r.tab==='other'?fldSel('rg.gov',r.gov,[['','كل المحافظات'],...OTHER_GOVS.map(g=>[g,`${g} (${cnt(g)})`])],'المحافظة'):''}
+    ${fldText('rg.q',r.q,'اسم العميل أو رقم الهاتف أو رقم الأوردر','بحث')}
+    ${fldSel('rg.status',r.status,statusOpts,'الحالة')}
+  </div>
+  ${r.tab==='other'?`<div class="chips" id="rg_chips">${OTHER_GOVS.filter(g=>cnt(g)>0).map(g=>`<button class="cchip ${r.gov===g?'on':''}" data-action="rg-gov" data-gov="${esc(g)}">${g}<em>${cnt(g)}</em></button>`).join('')||'<span class="sub">لا توجد أوردرات في المحافظات بعد.</span>'}</div>`:''}
+  <div class="kpis" id="rg_sum"></div>
+  <div class="card nopad" id="rg_list"></div>`;
+  refreshRegions();
+}
+function refreshRegions(){
+  const r=ui.rg;
+  const list=sortOrders(filterOrders(regionBase(),{q:r.q,status:r.status}));
+  const S=stats(list);
+  $('#rg_sum').innerHTML=`
+   <div class="kpi static"><span>عدد الأوردرات</span><b>${S.total}</b></div>
+   <div class="kpi static"><span>القيمة الفعلية</span><b style="font-size:22px">${money(sum(list.filter(isLive)))}</b></div>
+   <div class="kpi static"><span>تم التسليم</span><b>${S.by.delivered}</b></div>
+   <div class="kpi static"><span>مرتجع</span><b>${S.by.returned}</b></div>
+   <div class="kpi static kraft"><span>مطلوب تحصيله</span><b style="font-size:22px">${money(S.due)}</b></div>`;
+  $('#rg_list').innerHTML=ordersTable(list,'regions');
+}
+
+/* collections */
+function collList(){
+  const c=ui.co;
+  let base=db.orders.filter(o=>o.status==='delivered'&&(c.tab==='paid'?o.collected:!o.collected));
+  base=filterOrders(base,{q:c.q,gov:c.gov});
+  const df=c.tab==='paid'?o=>o.collectedAt||'':dDate;
+  if(c.from)base=base.filter(o=>df(o)>=c.from);
+  if(c.to)base=base.filter(o=>df(o)<=c.to);
+  return base.sort((a,b)=>df(b).localeCompare(df(a))||b.num-a.num);
+}
+function pageCollections(){
+  const c=ui.co,S=stats();
+  const rate=S.due+S.col>0?Math.round(S.col/(S.due+S.col)*100):0;
+  $('#main').innerHTML=`
+  <div class="kpis three">
+    <div class="kpi static kraft"><span>مستحق للتحصيل</span><b>${money(S.due)}</b><small>${S.dueN} أوردر تم تسليمه ولم يُحصَّل</small></div>
+    <div class="kpi static"><span>تم تحصيله</span><b>${money(S.col)}</b><small>${S.colN} أوردر</small></div>
+    <div class="kpi static"><span>نسبة التحصيل</span><b>${rate}%</b><small>المرتجع والملغي غير محسوبين</small></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab ${c.tab==='due'?'on':''}" role="tab" data-action="co-tab" data-tab="due">لم يُحصَّل<em>${S.dueN}</em></button>
+    <button class="tab ${c.tab==='paid'?'on':''}" role="tab" data-action="co-tab" data-tab="paid">تم التحصيل<em>${S.colN}</em></button>
+  </div>
+  <div class="card filters">
+    ${fldText('co.q',c.q,'اسم العميل أو رقم الهاتف أو رقم الأوردر','بحث')}
+    ${fldSel('co.gov',c.gov,govOpts('كل المحافظات'),'المحافظة')}
+    ${fldDate('co.from',c.from,c.tab==='paid'?'تاريخ التحصيل من':'تاريخ التسليم من')}
+    ${fldDate('co.to',c.to,'إلى')}
+  </div>
+  <div id="co_sel"></div>
+  <div class="card nopad" id="co_list"></div>`;
+  refreshCollections();
+}
+function updateSelBar(){
+  const el=$('#co_sel');if(!el)return;
+  const ids=[...ui.sel].filter(id=>byId(id));
+  if(ui.co.tab!=='due'||!ids.length){el.innerHTML='';return}
+  const t=sum(ids.map(byId));
+  el.innerHTML=`<div class="card filters" style="align-items:center;justify-content:space-between;border-color:var(--kraft)"><div>تم تحديد <b>${ids.length}</b> أوردر بإجمالي <b>${money(t)}</b></div><div><button class="btn primary" data-action="collect-sel">${ICON.check} تسجيل تحصيل المحدد</button> <button class="btn" data-action="sel-clear">إلغاء التحديد</button></div></div>`;
+}
+function refreshCollections(){
+  const c=ui.co,list=collList();
+  ui.coIds=list.map(o=>o.id);
+  [...ui.sel].forEach(id=>{if(!ui.coIds.includes(id))ui.sel.delete(id)});
+  updateSelBar();
+  const el=$('#co_list');
+  if(!list.length){
+    el.innerHTML=empty(c.tab==='paid'?'لا توجد تحصيلات مسجّلة':'لا توجد مبالغ مستحقة','تظهر هنا الأوردرات بعد تغيير حالتها إلى «تم التسليم».');return;
+  }
+  const {rows,p,pages}=paginate(list,'collections');
+  const due=c.tab==='due';
+  const head=`<tr>${due?`<th><input type="checkbox" data-change="sel-all" aria-label="تحديد الكل" ${ui.coIds.length&&ui.coIds.every(i=>ui.sel.has(i))?'checked':''}></th>`:''}<th>الرقم</th><th>العميل</th><th>المحافظة</th><th>الإجمالي</th><th>تاريخ التسليم</th>${due?'':'<th>تاريخ التحصيل</th>'}<th><span style="position:absolute;left:-9999px">إجراء</span></th></tr>`;
+  const body=rows.map(o=>`<tr>
+    ${due?`<td class="full"><label><input type="checkbox" data-change="sel" data-id="${o.id}" ${ui.sel.has(o.id)?'checked':''}> تحديد</label></td>`:''}
+    <td data-l="الرقم"><span class="num">#${o.num}</span></td>
+    <td class="full"><b>${esc(o.name)}</b><div class="sub ltr">${esc(o.phone)}</div></td>
+    <td data-l="المحافظة">${esc(o.gov)}${o.area?` — ${esc(o.area)}`:''}</td>
+    <td data-l="الإجمالي"><b>${money(o.total)}</b></td>
+    <td data-l="تاريخ التسليم">${fmtDate(dDate(o))}</td>
+    ${due?'':`<td data-l="تاريخ التحصيل">${fmtDate(o.collectedAt)}</td>`}
+    <td class="full acts">${due?`<button class="btn sm primary" data-action="collect" data-id="${o.id}">تسجيل تحصيل</button>`:`<button class="btn sm danger" data-action="uncollect" data-id="${o.id}">إلغاء التحصيل</button>`}</td>
+  </tr>`).join('');
+  el.innerHTML=`<div class="tw"><table class="tbl cards"><thead>${head}</thead><tbody>${body}</tbody></table></div>${pager('collections',p,pages,list.length)}`;
+}
+let _collectIds=[];
+function openCollectModal(ids){
+  _collectIds=ids;
+  const l=ids.map(byId).filter(Boolean);
+  openModal(`<div class="sh-h"><h2>تسجيل تحصيل</h2><button class="iconbtn" data-action="close" aria-label="إغلاق">${ICON.x}</button></div>
+  <div class="sh-b"><p class="m0" style="margin-bottom:14px">${l.length===1?`الأوردر <b>#${l[0].num}</b> — ${esc(l[0].name)}`:`<b>${l.length}</b> أوردر`} · المبلغ <b>${money(sum(l))}</b></p>
+  <div class="fld"><label for="c_date">تاريخ التحصيل</label><input id="c_date" type="date" value="${today()}" data-autofocus><small class="err" id="e_cdate"></small></div></div>
+  <div class="sh-f"><button class="btn primary" data-action="collect-confirm">${ICON.check} تأكيد التحصيل</button><button class="btn" data-action="close">إلغاء</button></div>`);
+}
+
+/* reports */
+const C={
+ num:{h:'الرقم',f:o=>`<span class="num">#${o.num}</span>`},
+ date:{h:'تاريخ الأوردر',f:o=>fmtDate(dateOf(o.createdAt))},
+ cust:{h:'العميل',f:o=>`<b>${esc(o.name)}</b><div class="sub ltr">${esc(o.phone)}</div>`},
+ gov:{h:'المحافظة',f:o=>esc(o.gov)},
+ prod:{h:'المنتج',f:o=>`${esc(o.product)} × ${o.qty}`},
+ total:{h:'الإجمالي',f:o=>`<b>${money(o.total)}</b>`},
+ status:{h:'الحالة',f:o=>chip(o.status)},
+ col:{h:'التحصيل',f:o=>o.status==='delivered'?(o.collected?`محصّل ${fmtDate(o.collectedAt)}`:'لم يُحصَّل'):'—'},
+ dlv:{h:'تاريخ التسليم',f:o=>fmtDate(dDate(o))},
+ ret:{h:'تاريخ الإرجاع',f:o=>fmtDate(rDate(o))},
+ cdate:{h:'تاريخ التحصيل',f:o=>fmtDate(o.collectedAt)},
+ notes:{h:'ملاحظات',f:o=>esc(o.notes||'—')}
+};
+const RTYPES=[['daily','يومي'],['weekly','أسبوعي'],['monthly','شهري'],['returns','المرتجعات'],['delivered','المسلّمة'],['collections','التحصيلات']];
+function buildReport(){
+  const r=ui.rp,T=r.type;
+  let from,to,title;
+  const d0=r.date||today();
+  if(T==='daily'){from=to=d0;title=`التقرير اليومي — ${fmtDate(d0)}`}
+  else if(T==='weekly'){const off=(parseYMD(d0).getDay()+1)%7;from=addDays(d0,-off);to=addDays(from,6);title=`التقرير الأسبوعي — ${fmtDate(from)} إلى ${fmtDate(to)}`}
+  else if(T==='monthly'){const [y,m]=(r.month||today().slice(0,7)).split('-').map(Number);from=`${y}-${pad(m)}-01`;to=addDays(`${m===12?y+1:y}-${pad(m===12?1:m+1)}-01`,-1);title=`التقرير الشهري — ${pad(m)}/${y}`}
+  else{from=r.from||'0000-01-01';to=r.to||'9999-12-31';title={returns:'تقرير المرتجعات',delivered:'تقرير الأوردرات المسلّمة',collections:'تقرير التحصيلات المالية'}[T]+(r.from||r.to?` — ${r.from?fmtDate(r.from):'البداية'} إلى ${r.to?fmtDate(r.to):'اليوم'}`:'')}
+  const inR=d=>d&&d>=from&&d<=to;
+  const O=db.orders;
+  const R={title,type:T,summary:[],chips:null};
+  const byGov=(l,extra)=>{
+    const m={};l.forEach(o=>{(m[o.gov]=m[o.gov]||[]).push(o)});
+    return Object.entries(m).map(([gov,a])=>{
+      const row={'المحافظة':gov,'عدد الأوردرات':a.length,'القيمة':sum(a.filter(isLive).length&&T!=='returns'?a.filter(isLive):a)};
+      if(extra){row['تم التسليم']=a.filter(o=>o.status==='delivered').length;row['مرتجع']=a.filter(o=>o.status==='returned').length}
+      return row;
+    }).sort((a,b)=>b['عدد الأوردرات']-a['عدد الأوردرات']);
+  };
+  if(['daily','weekly','monthly'].includes(T)){
+    const L=O.filter(o=>inR(dateOf(o.createdAt)));
+    const dl=O.filter(o=>o.status==='delivered'&&inR(dDate(o)));
+    const rt=O.filter(o=>o.status==='returned'&&inR(rDate(o)));
+    const cl=O.filter(o=>o.status==='delivered'&&o.collected&&inR(o.collectedAt));
+    R.rows=sortOrders(L);
+    R.cols=[C.num,C.date,C.cust,C.gov,C.prod,C.total,C.status,C.col];
+    R.summary=[
+      {l:'أوردرات جديدة',v:L.length,s:`قيمتها ${money(sum(L.filter(isLive)))}`},
+      {l:'تم تسليمها في الفترة',v:dl.length,s:money(sum(dl))},
+      {l:'مرتجعة في الفترة',v:rt.length,s:money(sum(rt))},
+      {l:'تحصيلات الفترة',v:money(sum(cl)),s:`${cl.length} أوردر`,k:true}
+    ];
+    R.chips=STATUSES.map(s=>[s.k,L.filter(o=>o.status===s.k).length]).filter(x=>x[1]>0);
+    R.breakdown=byGov(L,true);
+  }else if(T==='returns'){
+    const L=O.filter(o=>o.status==='returned'&&inR(rDate(o)));
+    const dl=O.filter(o=>o.status==='delivered'&&inR(dDate(o))).length;
+    R.rows=L.sort((a,b)=>rDate(b).localeCompare(rDate(a)));
+    R.cols=[C.num,C.cust,C.gov,C.prod,C.total,C.ret,C.notes];
+    R.summary=[{l:'عدد المرتجعات',v:L.length},{l:'قيمة المرتجعات',v:money(sum(L)),k:true},{l:'نسبة المرتجع',v:(L.length+dl)?Math.round(L.length/(L.length+dl)*100)+'%':'0%',s:'من المسلّم + المرتجع في الفترة'}];
+    R.breakdown=byGov(L,false);
+  }else if(T==='delivered'){
+    const L=O.filter(o=>o.status==='delivered'&&inR(dDate(o)));
+    R.rows=L.sort((a,b)=>dDate(b).localeCompare(dDate(a)));
+    R.cols=[C.num,C.cust,C.gov,C.prod,C.total,C.dlv,C.col];
+    R.summary=[{l:'عدد الأوردرات المسلّمة',v:L.length},{l:'إجمالي قيمتها',v:money(sum(L))},{l:'تم تحصيله',v:money(sum(L.filter(o=>o.collected))),s:`${L.filter(o=>o.collected).length} أوردر`},{l:'لم يُحصَّل بعد',v:money(sum(L.filter(o=>!o.collected))),s:`${L.filter(o=>!o.collected).length} أوردر`,k:true}];
+    R.breakdown=byGov(L,false);
+  }else{
+    const L=O.filter(o=>o.status==='delivered'&&o.collected&&inR(o.collectedAt));
+    R.rows=L.sort((a,b)=>(b.collectedAt||'').localeCompare(a.collectedAt||''));
+    R.cols=[C.num,C.cust,C.gov,C.total,C.dlv,C.cdate];
+    const S=stats();
+    R.summary=[{l:'عدد الأوردرات المحصّلة',v:L.length},{l:'إجمالي المحصّل في الفترة',v:money(sum(L))},{l:'المتبقي مستحق حالياً',v:money(S.due),s:`${S.dueN} أوردر`,k:true}];
+    R.breakdown=byGov(L,false);
+  }
+  return R;
+}
+function pageReports(){
+  const r=ui.rp,T=r.type;
+  let inputs='';
+  if(T==='daily'||T==='weekly')inputs=fldDate('rp.date',r.date,T==='daily'?'اليوم':'أي يوم داخل الأسبوع (السبت–الجمعة)');
+  else if(T==='monthly')inputs=`<label class="fld"><span>الشهر</span><input type="month" data-bind="rp.month" value="${esc(r.month)}"></label>`;
+  else inputs=fldDate('rp.from',r.from,'من تاريخ')+fldDate('rp.to',r.to,'إلى تاريخ');
+  $('#main').innerHTML=`
+  <div class="tabs" role="tablist">${RTYPES.map(t=>`<button class="tab ${T===t[0]?'on':''}" role="tab" data-action="rp-type" data-type="${t[0]}">${t[1]}</button>`).join('')}</div>
+  <div class="card filters">${inputs}<div class="fld act"><button class="btn" data-action="export-report">${ICON.download} تصدير Excel</button></div></div>
+  <div id="rp_out"></div>`;
+  refreshReports();
+}
+function refreshReports(){
+  const R=buildReport();
+  const {rows,p,pages}=paginate(R.rows,'rp');
+  $('#rp_out').innerHTML=`
+  <div class="rhead"><h2>${esc(R.title)}</h2></div>
+  <div class="kpis">${R.summary.map(s=>`<div class="kpi static ${s.k?'kraft':''}"><span>${s.l}</span><b ${typeof s.v==='string'&&s.v.length>9?'style="font-size:21px"':''}>${s.v}</b>${s.s?`<small>${s.s}</small>`:''}</div>`).join('')}</div>
+  ${R.chips&&R.chips.length?`<div class="stchips">${R.chips.map(c=>`${chip(c[0])} <b style="margin-inline-end:8px">${c[1]}</b>`).join('')}</div>`:''}
+  <div class="card nopad">${R.rows.length?simpleTable(R.cols,rows)+pager('rp',p,pages,R.rows.length):empty('لا توجد بيانات في هذه الفترة','غيّر التاريخ أو نوع التقرير.')}</div>
+  ${R.breakdown.length?`<div class="card nopad rgap"><div style="padding:16px 18px 4px"><h2>التوزيع حسب المحافظة</h2></div>${simpleTable(Object.keys(R.breakdown[0]).map(k=>({h:k,f:o=>k==='القيمة'?money(o[k]):esc(o[k])})),R.breakdown)}</div>`:''}`;
+}
+
+/* settings */
+function pageSettings(){
+  const where=window.storage?'قاعدة بيانات دائمة':(memOnly?'ذاكرة مؤقتة — حمّل نسخة احتياطية':'قاعدة بيانات المتصفح');
+  $('#main').innerHTML=`
+  <div class="set">
+    <div class="card"><h2>حالة البيانات</h2><p>${db.orders.length} أوردر محفوظ · التخزين: ${where}</p></div>
+    <div class="card"><h2>نسخة احتياطية</h2><p>حمّل كل الأوردرات والتحصيلات في ملف، واستعدها وقت الحاجة أو على جهاز آخر.</p>
+      <div class="ebtn" style="justify-content:flex-start"><button class="btn" data-action="backup">${ICON.download} تحميل نسخة احتياطية</button><label class="btn" style="cursor:pointer">استعادة من ملف<input type="file" accept="application/json,.json" data-change="restore" hidden></label></div></div>
+    <div class="card"><h2>بيانات تجريبية</h2><p>أضف 40 أوردر بحالات ومحافظات مختلفة لتجربة الفلاتر والتقارير.</p><button class="btn" data-action="demo">إضافة بيانات تجريبية</button></div>
+    <div class="card"><h2>حذف كل البيانات</h2><p>يحذف كل الأوردرات والتحصيلات نهائياً. حمّل نسخة احتياطية أولاً.</p><button class="btn danger" data-action="wipe">${ICON.trash} حذف كل البيانات</button></div>
+  </div>`;
+}
+
+/* ---------- export / backup ---------- */
+function exportRow(o){
+  return {'رقم الأوردر':o.num,'تاريخ الأوردر':fmtDate(dateOf(o.createdAt)),'اسم العميل':o.name,'رقم الهاتف':o.phone,'رقم هاتف بديل':o.phone2||'','المحافظة':o.gov,'المنطقة':o.area||'','العنوان':o.address,'المنتج':o.product,'الكمية':o.qty,'سعر المنتج':o.price,'مصاريف الشحن':o.shipping,'الإجمالي':o.total,'الحالة':stT(o.status),
+    'التحصيل':o.status==='delivered'?(o.collected?'تم التحصيل':'لم يتم التحصيل'):'—','تاريخ التسليم':o.status==='delivered'?fmtDate(dDate(o)):'','تاريخ التحصيل':o.collected?fmtDate(o.collectedAt):'','ملاحظات':o.notes||''};
+}
+function download(name,blob){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},600);
+}
+function downloadSheets(name,sheets){
+  if(window.XLSX){
+    const wb=XLSX.utils.book_new();
+    sheets.forEach(s=>{
+      const rows=s.rows.length?s.rows:[{'—':'لا توجد بيانات'}];
+      const ws=XLSX.utils.json_to_sheet(rows);
+      const keys=Object.keys(rows[0]);
+      ws['!cols']=keys.map(k=>({wch:Math.min(42,Math.max(k.length,...rows.map(r=>String(r[k]??'').length))+2)}));
+      XLSX.utils.book_append_sheet(wb,ws,s.name.slice(0,31));
+    });
+    wb.Workbook={Views:[{RTL:true}]};
+    XLSX.writeFile(wb,name+'.xlsx');
+    toast('تم تصدير ملف Excel');
+    return;
+  }
+  const main=sheets.find(s=>s.name==='الأوردرات')||sheets[0];
+  const rows=main.rows;
+  const keys=rows.length?Object.keys(rows[0]):['—'];
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='\uFEFF'+[keys.map(q).join(','),...rows.map(r=>keys.map(k=>q(r[k])).join(','))].join('\r\n');
+  download(name+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  toast('تعذّر تحميل مكتبة Excel، تم التصدير بصيغة CSV تفتح في Excel');
+}
+function exportReport(){
+  const R=buildReport();
+  const summary=R.summary.map(s=>({'البند':s.l,'القيمة':s.v,'تفاصيل':s.s||''}));
+  downloadSheets('report-'+R.type+'-'+today(),[
+    {name:'ملخص',rows:[{'البند':'التقرير','القيمة':R.title,'تفاصيل':''},...summary]},
+    {name:'الأوردرات',rows:R.rows.map(exportRow)},
+    {name:'حسب المحافظة',rows:R.breakdown}
+  ]);
+}
+function cleanOrder(o){
+  const qty=Math.max(1,Math.floor(num(o.qty))||1),price=num(o.price),shipping=num(o.shipping);
+  const status=STATUSES.some(s=>s.k===o.status)?o.status:'new';
+  return {id:o.id||uid(),num:Math.floor(num(o.num))||0,name:String(o.name||''),phone:String(o.phone||''),phone2:String(o.phone2||''),gov:String(o.gov||''),area:String(o.area||''),address:String(o.address||''),product:String(o.product||''),qty,price,shipping,total:qty*price+shipping,
+    status,notes:String(o.notes||''),createdAt:o.createdAt||nowISO(),updatedAt:o.updatedAt||o.createdAt||nowISO(),
+    collected:status==='delivered'&&!!o.collected,collectedAt:status==='delivered'&&o.collected?(o.collectedAt||today()):null,deliveredAt:o.deliveredAt||null,returnedAt:o.returnedAt||null};
+}
+async function restore(file){
+  try{
+    const d=JSON.parse(await file.text());
+    if(!d||!Array.isArray(d.orders))throw new Error('bad');
+    const ok=await confirmDialog('استعادة نسخة احتياطية',`سيتم استبدال كل البيانات الحالية بـ ${d.orders.length} أوردر من الملف. هل تريد المتابعة؟`,'استعادة',true);
+    if(!ok)return;
+    const orders=d.orders.map(cleanOrder);
+    let mx=Math.max(1000,Math.floor(num(d.counter)),...orders.map(o=>o.num));
+    orders.forEach(o=>{if(!o.num)o.num=++mx});
+    db={orders,counter:mx};
+    canSave=true;persist();toast('تمت استعادة البيانات');render();
+  }catch(e){toast('الملف غير صالح. اختر ملف نسخة احتياطية تم تحميله من النظام.','err')}
+}
+function genDemo(n=40){
+  const rnd=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  const names=['أحمد محمود','محمد علي','سارة إبراهيم','منى حسن','خالد عبد الرحمن','هدى السيد','عمرو فتحي','نورهان سمير','ياسر عادل','دعاء مصطفى','كريم أشرف','إيمان جمال','مصطفى رمضان','رنا طارق','حسام الدين','أميرة وليد','طارق شوقي','ليلى فؤاد','وائل زكريا','مروة صلاح'];
+  const products=[['ساعة ذكية',450],['سماعة بلوتوث',320],['حقيبة ظهر',280],['عطر رجالي',380],['كفر موبايل',90],['شاحن سريع',150],['طقم أطباق',700],['ماكينة حلاقة',260]];
+  const govPool=['القاهرة','القاهرة','القاهرة','الجيزة','الجيزة','الإسكندرية','الدقهلية','الشرقية','القليوبية','المنوفية','أسيوط','الغربية','البحيرة'];
+  const streets=['التحرير','النيل','الجمهورية','مصطفى كامل','فيصل','الهرم','سعد زغلول','9'];
+  const notesPool=['','','','الاتصال قبل التسليم بساعة','التسليم بعد الساعة 5','العميل يطلب فتح الشحنة'];
+  const phone=()=>'01'+rnd(['0','1','2','5'])+String(ri(0,99999999)).padStart(8,'0');
+  for(let i=0;i<n;i++){
+    const age=ri(0,45),cd=addDays(today(),-age);
+    const gov=rnd(govPool),[prod,price]=rnd(products);
+    const ship=gov==='القاهرة'||gov==='الجيزة'?50:gov==='الإسكندرية'?65:ri(70,90);
+    const qty=rnd([1,1,1,2,2,3]);
+    const r=Math.random();let st;
+    if(age===0)st=r<.6?'new':'confirmed';
+    else if(age<=2)st=r<.2?'new':r<.5?'confirmed':r<.8?'shipped':'out';
+    else st=r<.62?'delivered':r<.78?'returned':r<.85?'cancelled':r<.93?'shipped':'out';
+    if(age>7&&(st==='shipped'||st==='out'))st='delivered';
+    const o={id:uid(),num:++db.counter,name:rnd(names),phone:phone(),phone2:Math.random()<.3?phone():'',gov,
+      area:DISTRICTS[gov]?rnd(DISTRICTS[gov]):'',address:`${ri(1,60)} شارع ${rnd(streets)}، الدور ${ri(1,8)}، شقة ${ri(1,30)}`,
+      product:prod,qty,price,shipping:ship,total:qty*price+ship,status:st,notes:rnd(notesPool),
+      createdAt:`${cd}T${pad(ri(9,21))}:${pad(ri(0,59))}`,updatedAt:nowISO(),collected:false,collectedAt:null,deliveredAt:null,returnedAt:null};
+    const cap=d=>d>today()?today():d;
+    if(st==='delivered'){
+      o.deliveredAt=cap(addDays(cd,ri(2,4)));
+      const c=addDays(o.deliveredAt,ri(1,4));
+      if(Math.random()<.65&&c<=today()){o.collected=true;o.collectedAt=c}
+    }
+    if(st==='returned')o.returnedAt=cap(addDays(cd,ri(3,6)));
+    db.orders.push(o);
+  }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  if(e.target.classList&&e.target.classList.contains('ov')){closeModal();return}
+  const t=e.target.closest('[data-action]');if(!t)return;
+  if(t.tagName==='A')e.preventDefault();
+  const a=t.dataset.action,id=t.dataset.id;
+  switch(a){
+    case 'nav':go(t.dataset.page);break;
+    case 'close':closeModal();break;
+    case 'cf-yes':{const r=_cres;_cres=null;closeModal();if(r)r(true);break}
+    case 'cf-no':closeModal();break;
+    case 'add-order':openOrderModal();break;
+    case 'edit-order':openOrderModal(id);break;
+    case 'delete-order':{
+      const o=byId(id);if(!o)break;
+      if(await confirmDialog('حذف الأوردر',`سيتم حذف الأوردر #${o.num} الخاص بالعميل ${o.name} نهائياً.`,'حذف الأوردر',true)){
+        db.orders=db.orders.filter(x=>x.id!==id);ui.sel.delete(id);persist();toast('تم حذف الأوردر');rerender();
+      }
+      break}
+    case 'page':ui.pg[t.dataset.key]=+t.dataset.p;refresh();window.scrollTo({top:0});break;
+    case 'goto-status':ui.of=blankOf();ui.of.status=t.dataset.status;go('orders');break;
+    case 'reset-of':ui.of=blankOf();ui.pg={};render();break;
+    case 'export-orders':downloadSheets('orders-'+today(),[{name:'الأوردرات',rows:ordersFiltered().map(exportRow)}]);break;
+    case 'rg-tab':ui.rg.tab=t.dataset.tab;ui.rg.gov='';ui.pg={};render();break;
+    case 'rg-gov':ui.rg.gov=ui.rg.gov===t.dataset.gov?'':t.dataset.gov;ui.pg={};render();break;
+    case 'co-tab':ui.co.tab=t.dataset.tab;ui.co.from='';ui.co.to='';ui.pg={};ui.sel.clear();render();break;
+    case 'collect':openCollectModal([id]);break;
+    case 'collect-sel':openCollectModal([...ui.sel]);break;
+    case 'sel-clear':ui.sel.clear();refreshCollections();break;
+    case 'collect-confirm':{
+      const d=$('#c_date').value;
+      if(!d){$('#e_cdate').textContent='اختر تاريخ التحصيل';break}
+      let n=0;_collectIds.forEach(i=>{const o=byId(i);if(o&&o.status==='delivered'&&!o.collected){o.collected=true;o.collectedAt=d;o.updatedAt=nowISO();n++}});
+      ui.sel.clear();persist();closeModal();toast(`تم تسجيل تحصيل ${n} أوردر`);rerender();break}
+    case 'uncollect':{
+      const o=byId(id);if(!o)break;
+      if(await confirmDialog('إلغاء التحصيل',`سيعود الأوردر #${o.num} إلى قائمة المبالغ المستحقة.`,'إلغاء التحصيل',true)){
+        o.collected=false;o.collectedAt=null;o.updatedAt=nowISO();persist();toast('تم إلغاء التحصيل');rerender();
+      }
+      break}
+    case 'rp-type':ui.rp.type=t.dataset.type;ui.pg={};render();break;
+    case 'export-report':exportReport();break;
+    case 'backup':download('oms-backup-'+today()+'.json',new Blob([JSON.stringify({app:'order-management-system',version:1,exportedAt:nowISO(),counter:db.counter,orders:db.orders},null,1)],{type:'application/json'}));toast('تم تحميل النسخة الاحتياطية');break;
+    case 'demo':
+      if(!canSave){toast('لا يمكن الحفظ حالياً. حدّث الصفحة.','err');break}
+      genDemo(40);persist();toast('تمت إضافة 40 أوردر تجريبي');if(ui.page==='settings')rerender();else go('dashboard');break;
+    case 'wipe':
+      if(await confirmDialog('حذف كل البيانات','سيتم حذف كل الأوردرات والتحصيلات نهائياً ولا يمكن التراجع.','حذف كل شيء',true)){
+        db={orders:[],counter:1000};canSave=true;persist();toast('تم حذف كل البيانات');go('dashboard');
+      }
+      break;
+  }
+});
+function onBind(e){
+  const el=e.target.closest('[data-bind]');if(!el)return;
+  const [a,b]=el.dataset.bind.split('.');
+  if(ui[a][b]===el.value)return;
+  ui[a][b]=el.value;ui.pg={};
+  if(a==='rg'&&b==='gov'){render();return}
+  refresh();
+}
+document.addEventListener('input',e=>{
+  onBind(e);
+  if(e.target.closest&&e.target.closest('#orderForm'))updateFormCalc();
+});
+document.addEventListener('change',async e=>{
+  onBind(e);
+  const t=e.target.closest('[data-change]');if(!t)return;
+  const k=t.dataset.change,id=t.dataset.id;
+  if(k==='status'){
+    const o=byId(id);if(!o)return;
+    const lost=setStatus(o,t.value);persist();
+    toast(`تم تغيير حالة #${o.num} إلى «${stT(o.status)}»`);
+    if(lost)toast('تم إلغاء تسجيل التحصيل لأن الحالة لم تعد «تم التسليم»');
+    rerender();
+  }else if(k==='sel'){
+    t.checked?ui.sel.add(id):ui.sel.delete(id);updateSelBar();
+    const all=$('input[data-change="sel-all"]');if(all)all.checked=ui.coIds.length>0&&ui.coIds.every(i=>ui.sel.has(i));
+  }else if(k==='sel-all'){
+    ui.coIds.forEach(i=>t.checked?ui.sel.add(i):ui.sel.delete(i));
+    $$('input[data-change="sel"]').forEach(c=>c.checked=ui.sel.has(c.dataset.id));updateSelBar();
+  }else if(k==='gov-form'){
+    $('#dl_area').innerHTML=(DISTRICTS[t.value]||[]).map(d=>`<option value="${esc(d)}">`).join('');
+  }else if(k==='restore'){
+    const f=t.files&&t.files[0];if(f)await restore(f);t.value='';
+  }
+});
+document.addEventListener('submit',e=>{if(e.target.id==='orderForm'){e.preventDefault();submitOrder()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').firstChild)closeModal()});
+
+/* ---------- init ---------- */
+async function init(){
+  $('#brandMark').innerHTML=ICON.orders;
+  $('#addBtn').innerHTML=ICON.plus+' أوردر جديد';
+  $('#sideNav').innerHTML=PAGES.map(p=>`<button data-action="nav" data-page="${p.k}">${ICON[p.i]}${p.t}</button>`).join('');
+  $('#bottomNav').innerHTML=PAGES.map(p=>`<button data-action="nav" data-page="${p.k}">${ICON[p.i]}${p.s}</button>`).join('');
+  await loadDB();
+  if(loadError)$('#banner').innerHTML='<b>تعذّرت قراءة البيانات المحفوظة.</b> لن يُحفظ أي تغيير حتى لا تُستبدل بياناتك القديمة. حدّث الصفحة وحاول مرة أخرى.';
+  else if(memOnly)$('#banner').innerHTML='<b>التخزين غير متاح في هذا المتصفح.</b> البيانات ستُفقد عند إغلاق الصفحة، فحمّل نسخة احتياطية من الإعدادات بانتظام.';
+  render();
+}
+init();
+})();
+</script>
+</body>
+</html>
